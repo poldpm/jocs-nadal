@@ -207,14 +207,14 @@ $('spin').addEventListener('click',()=>{
 });
 $('hide').addEventListener('click',()=>{if(cur)$('cover').hidden=false});
 $('peek').addEventListener('click',()=>{
-  const c=$('cover'),me=cur;c.hidden=true;setTimeout(()=>{if(cur===me&&!tid)c.hidden=false},3000);
+  const c=$('cover'),me=cur;c.hidden=true;setTimeout(()=>{if(cur===me&&!timeUp)c.hidden=false},3000);
 });
-let tid=null;
-function stopTimer(){clearInterval(tid);tid=null;$('timer').textContent='';$('timer').classList.remove('end')}
+let tid=null,timeUp=false;
+function stopTimer(){timeUp=false;clearInterval(tid);tid=null;$('timer').textContent='';$('timer').classList.remove('end')}
 $('go').addEventListener('click',()=>{
   stopTimer();let s=60;$('timer').textContent=s;beep(880,.12);
   tid=setInterval(()=>{s--;$('timer').textContent=s;if(s<=5&&s>0)beep(700,.08);
-    if(s<=0){clearInterval(tid);tid=null;$('timer').textContent='Temps!';$('timer').classList.add('end');[392,330,262].forEach((f,i)=>beep(f,.35,i*.25));$('cover').hidden=true}},1000);
+    if(s<=0){clearInterval(tid);tid=null;timeUp=true;$('timer').textContent='Temps!';$('timer').classList.add('end');[392,330,262].forEach((f,i)=>beep(f,.35,i*.25));$('cover').hidden=true}},1000);
 });
 
 /* ---------- què ha desaparegut? ---------- */
@@ -223,14 +223,15 @@ let N=6,set=[],missing=null;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const cell=(t,cls='')=>`<div class="it ${cls}"><b>${t?t[0]:''}</b><span>${t?t[1]:''}</span></div>`;
 function draw(list,extra=''){const g=$('grid');g.style.setProperty('--c',N===6?3:N===9?3:4);g.innerHTML=list.map(t=>t?cell(t):cell(null,'gone')).join('')+extra}
-function fresh(){set=shuffle(THINGS).slice(0,N);missing=null;draw(set);$('sol').disabled=true;$('close').disabled=false;$('fhint').textContent='Mireu-vos-ho bé… Quan toqueu el botó, tothom tanca els ulls i desapareix una cosa.'}
+function fresh(){if(busy)return;set=shuffle(THINGS).slice(0,N);missing=null;draw(set);$('sol').disabled=true;$('close').disabled=false;$('fhint').textContent='Mireu-vos-ho bé… Quan toqueu el botó, tothom tanca els ulls i desapareix una cosa.'}
 document.querySelectorAll('.lvl button').forEach(b=>b.addEventListener('click',()=>{N=+b.dataset.n;document.querySelectorAll('.lvl button').forEach(x=>x.setAttribute('aria-pressed',x===b));fresh()}));
+let busy=false;
 $('close').addEventListener('click',()=>{
-  $('dark').hidden=false;let c=3;$('count').textContent=c;beep(500,.15);
+  if(busy||missing)return;busy=true;$('close').disabled=true;$('dark').hidden=false;let c=3;$('count').textContent=c;beep(500,.15);
   const iv=setInterval(()=>{c--;if(c>0){$('count').textContent=c;beep(500,.15)}else{clearInterval(iv);
     const idx=Math.floor(Math.random()*set.length);missing=set[idx];
     const rest=shuffle(set.filter((_,i)=>i!==idx));rest.push(null);draw(N>6?shuffle(rest):rest);
-    $('dark').hidden=true;$('sol').disabled=false;$('close').disabled=true;fanfare();
+    busy=false;$('dark').hidden=true;$('sol').disabled=false;$('close').disabled=true;fanfare();
     $('fhint').textContent='Obriu els ulls! Què ha desaparegut?'}},1000);
 });
 $('sol').addEventListener('click',()=>{if(!missing)return;const g=$('grid');const gone=g.querySelector('.gone');if(gone){gone.outerHTML=cell(missing,'sol')}fanfare();$('sol').disabled=true;$('fhint').textContent='Ho heu encertat? Toqueu «Noves coses» per tornar a jugar.'});
@@ -256,7 +257,7 @@ const M=[
  {t:'5. Compteu els animals',s:'En Dàtil s\'ha amagat entre altres animals. Compteu-los bé, sense cridar!',h:()=>`<div class="q"><div style="flex-basis:100%"><div class="eg" style="grid-template-columns:repeat(10,1fr)">${[...CAMELLS.matchAll(/./gu)].map(x=>`<span>${x[0]}</span>`).join('')}</div></div><div><span class="n">a) Quants camells 🐫 hi ha?</span></div><div><span class="n">b) Quantes ovelles 🐑 hi ha?</span></div></div>`,p:'Repartiu-vos la feina: un compta la fila de dalt, un altre la del mig…',a:'a) 7 camells · b) 9 ovelles',m:6},
  {t:'6. Què ve després?',s:'Els Reis han deixat unes sèries a mitges. Quin dibuix ve després?',h:()=>`<div class="q">${box('⭐🔔🔔⭐🔔🔔⭐🔔 ❓','a)')}${box('🎁🎄⛄🎁🎄⛄🎁 ❓','b)')}${box('🐑🐑🫏🐑🐑🫏🐑 ❓','c)')}</div>`,p:'Mireu quins dibuixos es repeteixen sempre en el mateix ordre.',a:'a) 🔔 Campana · b) 🎄 Arbre · c) 🐑 Ovella',m:5},
  {t:'7. Endevina, endevinalla',s:'En Fumet ens ha deixat tres endevinalles. Qui són?',h:()=>`<div class="q"><div><span class="n">a)</span><span>Tinc el nas de pastanaga, el cos blanc i rodó, i quan surt el sol em vaig fent petit.</span></div><div><span class="n">b)</span><span>M'amago en un racó del pessebre, porto barretina i… millor que no miris què faig!</span></div><div><span class="n">c)</span><span>Brillo dalt de tot de l'arbre i, al cel, vaig guiar els Reis.</span></div></div>`,p:'a) Està fet de neu. b) És una figura molt catalana. c) És al cel de nit.',a:'a) Ninot de neu · b) Caganer · c) Estel',m:6},
- {t:'8. Memòria de patge',s:'Mireu el sac de regals 20 segons. Després l\'amagarem i us farem dues preguntes!',h:()=>`<div class="q" id="sac"><div style="flex-basis:100%"><div class="eg" style="grid-template-columns:repeat(4,1fr);font-size:clamp(44px,6vw,84px)">${SAC.map(x=>`<span>${x}</span>`).join('')}</div><button class="big" data-act="amaga" style="margin-top:12px">Amaga el sac</button></div></div><div class="q" id="sacq" hidden><div><span class="n">a) Quina d'aquestes coses NO era al sac?</span><span class="e" style="font-size:clamp(36px,4vw,56px)">⚽ 🚲 🚂 🧩</span></div><div><span class="n">b) Quantes coses hi havia dins el sac?</span></div></div>`,p:'Hi havia una pilota, un tren i un trencaclosques…',a:'a) La bicicleta 🚲 · b) 8 coses',m:5},
+ {t:'8. Memòria de patge',s:'Mireu el sac de regals 20 segons. Després l\'amagarem i us farem dues preguntes!',h:()=>`<div class="q" id="sac"><div style="flex-basis:100%"><div class="eg" style="grid-template-columns:repeat(4,1fr);font-size:clamp(44px,6vw,84px)">${SAC.map(x=>`<span>${x}</span>`).join('')}</div><button class="big" data-act="amaga" style="margin-top:12px">Amaga el sac</button></div></div><div class="q" id="sacq" hidden><div><span class="n">a) Quina d'aquestes coses NO era al sac?</span><span class="e" style="font-size:clamp(36px,4vw,56px)">⚽ 🚲 🚂 🧩</span></div><div><span class="n">b) Quantes coses hi havia dins el sac?</span></div></div>`,p:'Repartiu-vos la feina: que cadascú de l\'equip intenti recordar dues coses del sac.',a:'a) La bicicleta 🚲 · b) 8 coses',m:5},
  {t:'9. Busca les diferències',s:'En Dàtil ha tocat el quadre de la dreta i ha canviat tres dibuixos. Quins?',h:()=>`<div class="q"><div>${grid4(GA)}</div><div>${grid4(GB)}</div></div>`,p:'Mireu fila per fila: n\'hi ha un a la primera fila, un a la segona i un a l\'última.',a:'Campana → estel · Mandarina → raïm · Bufanda → guants',m:6},
  {t:'10. El camí d\'en Dàtil',s:'En Dàtil surt de casa del patge (amb la vora verda) i camina seguint les fletxes. On arriba?',h:()=>`<div class="q"><div style="flex:2 1 420px"><div class="mapa">${MAP.map((x,i)=>`<span class="${i?'':'st'}">${x[0]}<small>${x[1]}</small></span>`).join('')}</div></div><div><span class="n">a) Surt de casa del patge:</span><span class="arrows">${[...'➡➡⬇⬇➡➡⬇⬇⬅'].map(x=>`<span>${x}️</span>`).join('')}</span><span class="n" style="margin-top:12px">b) Des d'allà, continua:</span><span class="arrows">${[...'⬆⬆⬆⬅'].map(x=>`<span>${x}️</span>`).join('')}</span></div></div>`,p:'Poseu el dit a la casa del patge i moveu-lo una casella per cada fletxa.',a:'a) A la font ⛲ · b) A la plaça 🌳',m:7},
  {t:'On s\'amaga en Dàtil?',fin:true}
