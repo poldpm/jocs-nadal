@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jocs de Nadal a la pissarra</title>
+<meta name="claude:search" content="Jocs col·lectius de Nadal per a la pissarra digital d'una classe de primària: una ruleta de reptes (mímica, dibuix i sons), un joc de memòria «Què ha desaparegut?» i una missió d'enigmes per equips per trobar un camell perdut, amb marcador per equips. Colors vermell fosc, crema i verd avet, amb botons grans per tocar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#8E1B24;--red2:#6E141C;--cream:#FFF4E2;--pine:#1F5A3D;--gold:#F2B33D;--ink:#2A1416}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--cream);font:500 18px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;font-weight:700;border:0;cursor:pointer;border-radius:14px;min-height:48px;padding:8px 20px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+h1,h2{margin:0;line-height:1.05;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;background:var(--red2)}
+header h1{font-size:clamp(24px,3vw,36px);margin-right:auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--cream);border:2px solid rgba(255,244,226,.35)}
+.tabs button[aria-pressed=true]{background:var(--cream);color:var(--red);border-color:var(--cream)}
+#fs{background:var(--gold);color:var(--ink)}
+</style>
+<header>
+  <h1>Jocs de Nadal</h1>
+  <nav class="tabs" aria-label="Jocs">
+    <button id="t-ruleta" aria-pressed="true">Ruleta de reptes</button>
+    <button id="t-falta" aria-pressed="false">Què ha desaparegut?</button>
+    <button id="t-mis" aria-pressed="false">Missió: on és en Dàtil?</button>
+  </nav>
+  <button id="fs">Pantalla completa</button>
+</header>
+
+<style>
+main{flex:1;display:flex;padding:16px 24px;min-height:0}
+body{height:100vh;height:100dvh}
+@media(max-width:700px),(max-height:500px){body{height:auto;min-height:100dvh}}
+.view{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;min-height:0}
+.view.on{display:flex}
+.big{background:var(--gold);color:var(--ink);font-size:clamp(24px,3vw,34px);padding:14px 40px;border-radius:18px;box-shadow:0 6px 0 #B57F1C}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #B57F1C}
+.soft{background:rgba(255,244,226,.14);color:var(--cream)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hint{opacity:.8;font-size:18px;max-width:60ch;margin:0}
+/* ruleta */
+.card{width:min(820px,100%);min-height:min(46vh,380px);background:var(--cream);color:var(--ink);border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;position:relative;overflow:hidden}
+.card .type{font-size:clamp(22px,2.6vw,30px);font-weight:700;padding:4px 20px;border-radius:999px;color:var(--cream)}
+.card .word{font-size:clamp(34px,min(5.2vw,8vh),76px);max-width:16ch;font-weight:700;line-height:1.05}
+.card .pic{font-size:clamp(52px,min(8vw,11vh),110px);line-height:1}
+.cover{position:absolute;inset:0;background:var(--pine);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:clamp(28px,3.4vw,44px);font-weight:700;padding:20px}
+.cover small{font-size:20px;font-weight:500;opacity:.85}
+.spin .word,.spin .pic{animation:pop .12s linear infinite alternate}
+@keyframes pop{to{opacity:.35;transform:scale(.96)}}
+.timer{font-size:clamp(48px,6vw,80px);font-weight:700;font-variant-numeric:tabular-nums;min-width:3ch}
+.timer.end{color:var(--gold);animation:pop .3s linear 6 alternate}
+</style>
+<main>
+<section class="view on" id="v-ruleta" aria-label="Ruleta de reptes">
+  <div class="card" id="card">
+    <span class="pic" id="pic">🎄</span>
+    <span class="type" id="type" style="background:var(--pine)">Mímica · Dibuix · Sons</span>
+    <span class="word" id="word">Qui s'hi atreveix?</span>
+    <div class="cover" id="cover" hidden>
+      <span>Repte amagat!</span>
+      <small>Que només el miri qui l'ha de fer</small>
+      <button class="big" id="peek" style="margin-top:10px">Mira'l</button>
+    </div>
+  </div>
+  <div class="row">
+    <button class="big" id="spin">Gira la ruleta</button>
+    <button class="soft" id="hide">Amaga el repte</button>
+    <button class="soft" id="go">Compte enrere: 60 s</button>
+    <span class="timer" id="timer" aria-live="polite"></span>
+  </div>
+  <p class="hint">Gireu la ruleta, amagueu el repte i que el miri només qui surt. Té un minut perquè la classe ho endevini!</p>
+</section>
+
+<style>
+.grid{display:grid;gap:12px;width:min(1000px,100%);flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);grid-template-columns:repeat(var(--c,3),minmax(0,1fr))}
+.it{background:var(--cream);color:var(--ink);border-radius:22px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.it b{font-size:clamp(32px,min(6vw,8vh),84px);line-height:1}
+.it span{font-size:clamp(16px,min(1.8vw,2.6vh),24px);font-weight:700}
+.it.gone{background:transparent;border:3px dashed rgba(255,244,226,.5)}
+.it.sol{background:var(--gold)}
+.lvl button{background:transparent;color:var(--cream);border:2px solid rgba(255,244,226,.35)}
+.lvl button[aria-pressed=true]{background:var(--pine);border-color:var(--pine)}
+.dark{position:fixed;inset:0;background:var(--pine);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:5;text-align:center;padding:20px}
+.dark h2{font-size:clamp(40px,6vw,80px)}
+.dark .n{font-size:clamp(90px,14vw,180px);font-weight:700;line-height:1}
+</style>
+<section class="view" id="v-falta" aria-label="Què ha desaparegut?">
+  <div class="row lvl" role="group" aria-label="Nivell">
+    <button data-n="6" aria-pressed="true">6 coses</button>
+    <button data-n="9" aria-pressed="false">9 coses</button>
+    <button data-n="12" aria-pressed="false">12 coses</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="row">
+    <button class="big" id="close">Tanqueu els ulls!</button>
+    <button class="soft" id="sol" disabled>Solució</button>
+    <button class="soft" id="new">Noves coses</button>
+  </div>
+  <p class="hint" id="fhint">Mireu-vos-ho bé… Quan toqueu el botó, tothom tanca els ulls i desapareix una cosa.</p>
+</section>
+<style>
+.mis{width:min(1180px,100%);flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.mtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.mtop .lbl{font-weight:700;font-size:20px}
+.tray{display:flex;gap:6px;flex-wrap:wrap}
+.tray span{width:40px;height:46px;border-radius:10px;background:rgba(255,244,226,.14);display:grid;place-items:center;font-size:26px;font-weight:700}
+.tray span.got{background:var(--gold);color:var(--ink)}
+.panel{flex:1;min-height:0;overflow:auto;scroll-behavior:smooth;background:var(--cream);color:var(--ink);border-radius:26px;padding:clamp(16px,2.4vw,32px);text-align:left;display:flex;flex-direction:column;gap:14px}
+.panel h2{font-size:clamp(28px,min(3.4vw,5.5vh),48px)}
+.panel .story{font-size:clamp(18px,min(1.6vw,2.8vh),24px);margin:0;max-width:70ch}
+.q{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
+.q>div{flex:1 1 220px;background:#fff;border:2px solid #EAD9BF;border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.q .e{font-size:clamp(36px,min(5vw,8vh),72px);line-height:1.1;letter-spacing:4px}
+.q .n{font-size:22px;font-weight:700;color:var(--red)}
+.q .w{font-size:clamp(30px,3.6vw,48px);font-weight:700;letter-spacing:6px}
+.sil{filter:brightness(0)}
+.key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.key span{background:#F7EBD6;border-radius:12px;padding:6px;font-size:clamp(22px,2.4vw,32px);font-weight:700}
+.eg{display:grid;gap:6px;font-size:clamp(24px,min(3.2vw,5vh),44px);line-height:1.15}
+.mapa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+.mapa span{background:#F7EBD6;border-radius:12px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;font-size:clamp(22px,min(3vw,4.4vh),40px);line-height:1.1}
+.mapa small{font-size:clamp(12px,1.1vw,15px);font-weight:700}
+.mapa .st{outline:4px solid var(--pine)}
+.arrows{font-size:clamp(26px,min(2.6vw,4.4vh),42px);display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.sol{background:var(--pine);color:var(--cream);border-radius:18px;padding:14px 20px;font-size:clamp(20px,2vw,28px);font-weight:700}
+.sol .let{display:inline-grid;place-items:center;width:56px;height:62px;background:var(--gold);color:var(--ink);border-radius:12px;font-size:40px;margin-left:12px;vertical-align:middle}
+.pista{background:#F7EBD6;border-radius:14px;padding:10px 16px;font-size:20px}
+.mbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.mbar .timer{font-size:44px}
+.rules{margin:0;padding-left:1.2em;font-size:clamp(18px,1.6vw,23px);display:grid;gap:6px}
+.final{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.final span{width:clamp(52px,6vw,84px);height:clamp(60px,7vw,96px);background:var(--gold);border-radius:14px;display:grid;place-items:center;font-size:clamp(34px,4.4vw,60px);font-weight:700}
+.final .gap{background:transparent;width:24px}
+</style>
+<section class="view" id="v-mis" aria-label="Missió: on és en Dàtil?">
+  <div class="mis">
+    <div class="mtop"><span class="lbl" id="mlbl"></span><div class="tray" id="tray" aria-label="Lletres trobades"></div></div>
+    <div class="panel" id="panel"></div>
+    <div class="mbar">
+      <button class="soft" id="mprev">← Enrere</button>
+      <button class="soft" id="mhint">Pista</button>
+      <button class="soft" id="mtime">Temps</button>
+      <span class="timer" id="mtimer" aria-live="polite"></span>
+      <button class="soft" id="msol">Solució</button>
+      <button class="big" id="mnext">Endavant →</button>
+    </div>
+  </div>
+</section>
+</main>
+<div class="dark" id="dark" hidden><h2>Ulls tancats!</h2><span class="n" id="count">3</span></div>
+
+<style>
+footer{background:var(--red2);padding:12px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.team{display:flex;align-items:center;gap:8px;background:rgba(255,244,226,.1);border-radius:16px;padding:6px 8px 6px 14px}
+.team .nm{flex:1;font-weight:700;font-size:20px;line-height:1.1}
+.team .pt{font-size:34px;font-weight:700;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.team button{min-height:44px;min-width:44px;padding:0 10px;font-size:24px}
+.team .plus{background:var(--gold);color:var(--ink)}
+.team .minus{background:transparent;color:var(--cream);opacity:.7}
+.cfg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cfg button{background:transparent;color:var(--cream);border:2px solid rgba(255,244,226,.35);padding:6px 14px}
+</style>
+<footer id="score" aria-label="Marcador per equips"></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/* ---------- pestanyes i pantalla completa ---------- */
+const views={ruleta:$('v-ruleta'),falta:$('v-falta'),mis:$('v-mis')};
+for(const k in views){$('t-'+k).addEventListener('click',()=>{for(const j in views){views[j].classList.toggle('on',j===k);$('t-'+j).setAttribute('aria-pressed',j===k)}})}
+$('fs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+
+/* ---------- so ---------- */
+let ac;
+function beep(f=660,d=.15,w=0){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.25,ac.currentTime+w);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+w+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+w);o.stop(ac.currentTime+w+d+.05)}catch(e){}}
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,i*.14));
+
+/* ---------- ruleta de reptes ---------- */
+const TYPES={
+  mim:{n:'Mímica',c:'#1F5A3D',l:[['Fer cagar el tió','🪵'],['Embolicar un regal','🎁'],['Fer un ninot de neu','⛄'],['Menjar un torró molt fort','😬'],['Patinar sobre gel','⛸️'],['Escriure la carta als Reis','✉️'],['Anar dalt d\'un camell','🐫'],['Esquiar','⛷️'],['Obrir un regal','🎁'],['Fer una guerra de boles de neu','❄️'],['Menjar-se els grans de raïm de Cap d\'Any','🍇'],['Posar l\'estel dalt de l\'arbre','⭐'],['Tenir molt i molt de fred','🥶'],['Un pastor que s\'adorm','😴'],['Un rei que saluda des de la carrossa','👑'],['Guarnir l\'arbre de Nadal','🎄']]},
+  dib:{n:'Dibuixa a la pissarra',c:'#2F5E8C',l:[['Tió','🪵'],['Caganer','💩'],['Estel','⭐'],['Arbre de Nadal','🎄'],['Ninot de neu','⛄'],['Regal','🎁'],['Campana','🔔'],['Corona de rei','👑'],['Camell','🐫'],['Espelma','🕯️'],['Bufanda','🧣'],['Guants','🧤'],['Floc de neu','❄️'],['Torró','🍫'],['Ovella','🐑'],['Lluna i estrelles','🌙']]},
+  so:{n:'Fes el so',c:'#B5462A',l:[['Ase','🫏'],['Bou','🐂'],['Ovella','🐑'],['Campanes','🔔'],['Tambor','🥁'],['Vent de tempesta de neu','🌬️'],['Gall que desperta els pastors','🐓'],['Gos que borda al pessebre','🐕'],['Algú que menja neules cruixents','😋'],['Algú que obre un regal molt content','🤩']]}
+};
+const keys=Object.keys(TYPES);
+let cur=null,spinning=false,last='';
+function show(k,i){const t=TYPES[k],[w,p]=t.l[i];$('type').textContent=t.n;$('type').style.background=t.c;$('word').textContent=w;$('pic').textContent=p}
+$('spin').addEventListener('click',()=>{
+  if(spinning)return;spinning=true;stopTimer();$('cover').hidden=true;$('card').classList.add('spin');
+  let n=0,steps=18+Math.floor(Math.random()*6);
+  const tick=()=>{let k,i;do{k=keys[Math.floor(Math.random()*keys.length)];i=Math.floor(Math.random()*TYPES[k].l.length)}while(n===steps-1&&k+i===last);show(k,i);beep(400+n*20,.05);
+    if(++n<steps)setTimeout(tick,40+n*n*0.5);else{spinning=false;last=k+i;cur=[k,i];$('card').classList.remove('spin');fanfare()}};
+  tick();
+});
+$('hide').addEventListener('click',()=>{if(cur)$('cover').hidden=false});
+$('peek').addEventListener('click',()=>{
+  const c=$('cover'),me=cur;c.hidden=true;setTimeout(()=>{if(cur===me&&!tid)c.hidden=false},3000);
+});
+let tid=null;
+function stopTimer(){clearInterval(tid);tid=null;$('timer').textContent='';$('timer').classList.remove('end')}
+$('go').addEventListener('click',()=>{
+  stopTimer();let s=60;$('timer').textContent=s;beep(880,.12);
+  tid=setInterval(()=>{s--;$('timer').textContent=s;if(s<=5&&s>0)beep(700,.08);
+    if(s<=0){clearInterval(tid);tid=null;$('timer').textContent='Temps!';$('timer').classList.add('end');[392,330,262].forEach((f,i)=>beep(f,.35,i*.25));$('cover').hidden=true}},1000);
+});
+
+/* ---------- què ha desaparegut? ---------- */
+const THINGS=[['🎁','regal'],['⭐','estel'],['🔔','campana'],['🕯️','espelma'],['❄️','floc de neu'],['⛄','ninot de neu'],['🎄','arbre'],['🐫','camell'],['👑','corona'],['🍊','mandarina'],['🪵','tió'],['🐑','ovella'],['🥁','tambor'],['🧣','bufanda'],['🍪','galeta'],['🌙','lluna'],['🫏','ase'],['🍇','raïm'],['🧤','guants'],['🏠','casa']];
+let N=6,set=[],missing=null;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cell=(t,cls='')=>`<div class="it ${cls}"><b>${t?t[0]:''}</b><span>${t?t[1]:''}</span></div>`;
+function draw(list,extra=''){const g=$('grid');g.style.setProperty('--c',N===6?3:N===9?3:4);g.innerHTML=list.map(t=>t?cell(t):cell(null,'gone')).join('')+extra}
+function fresh(){set=shuffle(THINGS).slice(0,N);missing=null;draw(set);$('sol').disabled=true;$('close').disabled=false;$('fhint').textContent='Mireu-vos-ho bé… Quan toqueu el botó, tothom tanca els ulls i desapareix una cosa.'}
+document.querySelectorAll('.lvl button').forEach(b=>b.addEventListener('click',()=>{N=+b.dataset.n;document.querySelectorAll('.lvl button').forEach(x=>x.setAttribute('aria-pressed',x===b));fresh()}));
+$('close').addEventListener('click',()=>{
+  $('dark').hidden=false;let c=3;$('count').textContent=c;beep(500,.15);
+  const iv=setInterval(()=>{c--;if(c>0){$('count').textContent=c;beep(500,.15)}else{clearInterval(iv);
+    const idx=Math.floor(Math.random()*set.length);missing=set[idx];
+    const rest=shuffle(set.filter((_,i)=>i!==idx));rest.push(null);draw(N>6?shuffle(rest):rest);
+    $('dark').hidden=true;$('sol').disabled=false;$('close').disabled=true;fanfare();
+    $('fhint').textContent='Obriu els ulls! Què ha desaparegut?'}},1000);
+});
+$('sol').addEventListener('click',()=>{if(!missing)return;const g=$('grid');const gone=g.querySelector('.gone');if(gone){gone.outerHTML=cell(missing,'sol')}fanfare();$('sol').disabled=true;$('fhint').textContent='Ho heu encertat? Toqueu «Noves coses» per tornar a jugar.'});
+$('new').addEventListener('click',fresh);
+fresh();
+
+/* ---------- missió: on és en Dàtil? ---------- */
+const WORD='ALPESSEBRE';
+const ORDER=[3,8,0,6,1,9,4,2,7,5]; // ordre en què surten les lletres a la safata (barrejades)
+const box=(e,n,cls='')=>`<div><span class="e ${cls}">${e}</span>${n?`<span class="n">${n}</span>`:''}</div>`;
+const CAMELLS='🫏🐫🐑🐂🐑🐂🐑🐫🐑🐑🐂🫏🐂🐑🫏🐂🫏🐫🫏🐂🫏🐑🐫🫏🐫🐫🫏🐑🐫🐑';
+const MAP=[['🏠','Casa del patge'],['🌲','Bosc'],['🌉','Pont'],['⛪','Església'],['🏔️','Muntanya'],['🐄','Granja'],['🥖','Forn'],['🌳','Plaça'],['🏰','Castell'],['⛺','Tenda'],['🏫','Escola'],['🚂','Estació'],['🎠','Cavallets'],['🗼','Torre'],['🌾','Camp'],['🏞️','Riu'],['🏪','Botiga'],['🛷','Trineus'],['🐟','Estany'],['🏚️','Cabana'],['🍎','Hort'],['🎄','Avets'],['🎪','Circ'],['⛲','Font'],['🌙','Mirador']];
+const GA=['⭐','🎁','🔔','🎄','⛄','🐫','🕯️','🍊','🐑','👑','❄️','🌙','🥁','🧣','🪵','🍪'];
+const GB=GA.slice();GB[2]='⭐';GB[7]='🍇';GB[13]='🧤';
+const grid4=g=>`<div class="eg" style="grid-template-columns:repeat(4,1fr)">${g.map(x=>`<span>${x}</span>`).join('')}</div>`;
+const SAC=['🧸','⚽','📚','🚂','🎨','🎸','🧩','🎁'];
+const M=[
+ {t:'On és en Dàtil?',intro:true},
+ {t:'1. Els emojis parlen',s:'El patge Fumet ha trobat un missatge escrit només amb dibuixets. Què vol dir cada línia?',h:()=>`<div class="q">${box('👑👑👑','a)')}${box('🪵 + 🥢 + 🎁','b)')}${box('🍇 × 12 + 🔔','c)')}</div>`,p:'Totes són coses que passen per Nadal o per Cap d\'Any.',a:'a) Els Reis · b) Fer cagar el tió · c) Cap d\'Any (els 12 grans de raïm)',m:5},
+ {t:'2. Ombres misterioses',s:'En Dàtil ha passat per davant d\'una finestra i hem vist aquestes ombres. De què són?',h:()=>`<div class="q">${box('🐫','a)','sil')}${box('⛄','b)','sil')}${box('🔔','c)','sil')}${box('🎄','d)','sil')}</div>`,p:'Una és un animal, i una altra es fon quan surt el sol.',a:'a) Camell · b) Ninot de neu · c) Campana · d) Arbre de Nadal',m:5},
+ {t:'3. Paraules embolicades',s:'Una ventada ha barrejat les lletres de les etiquetes del sac. Les sabeu ordenar?',h:()=>`<div class="q"><div><span class="n">a)</span><span class="w">R R Ó T O</span></div><div><span class="n">b)</span><span class="w">L L E M A C</span></div><div><span class="n">c)</span><span class="w">T E L S E</span></div></div>`,p:'a) Es menja per Nadal. b) Porta els Reis. c) Brilla al cel.',a:'a) TORRÓ · b) CAMELL · c) ESTEL',m:7},
+ {t:'4. El codi secret del patge',s:'En Fumet escriu amb un codi secret. Feu servir la clau per llegir les dues paraules.',h:()=>`<div class="q"><div style="flex-basis:100%"><div class="key">${[['⭐','A'],['🔔','E'],['❄️','N'],['🍊','U'],['🌙','L'],['🎁','R'],['🕯️','I'],['🐑','S']].map(([e,l])=>`<span>${e} = ${l}</span>`).join('')}</div></div>${box('🎁🔔🕯️🐑','Paraula 1')}${box('❄️🔔🍊🌙🔔🐑','Paraula 2')}</div>`,p:'Busqueu cada dibuix a la clau i apunteu la lletra a sota.',a:'Paraula 1: REIS · Paraula 2: NEULES',m:7},
+ {t:'5. Compteu els animals',s:'En Dàtil s\'ha amagat entre altres animals. Compteu-los bé, sense cridar!',h:()=>`<div class="q"><div style="flex-basis:100%"><div class="eg" style="grid-template-columns:repeat(10,1fr)">${[...CAMELLS.matchAll(/./gu)].map(x=>`<span>${x[0]}</span>`).join('')}</div></div><div><span class="n">a) Quants camells 🐫 hi ha?</span></div><div><span class="n">b) Quantes ovelles 🐑 hi ha?</span></div></div>`,p:'Repartiu-vos la feina: un compta la fila de dalt, un altre la del mig…',a:'a) 7 camells · b) 9 ovelles',m:6},
+ {t:'6. Què ve després?',s:'Els Reis han deixat unes sèries a mitges. Quin dibuix ve després?',h:()=>`<div class="q">${box('⭐🔔🔔⭐🔔🔔⭐🔔 ❓','a)')}${box('🎁🎄⛄🎁🎄⛄🎁 ❓','b)')}${box('🐑🐑🫏🐑🐑🫏🐑 ❓','c)')}</div>`,p:'Mireu quins dibuixos es repeteixen sempre en el mateix ordre.',a:'a) 🔔 Campana · b) 🎄 Arbre · c) 🐑 Ovella',m:5},
+ {t:'7. Endevina, endevinalla',s:'En Fumet ens ha deixat tres endevinalles. Qui són?',h:()=>`<div class="q"><div><span class="n">a)</span><span>Tinc el nas de pastanaga, el cos blanc i rodó, i quan surt el sol em vaig fent petit.</span></div><div><span class="n">b)</span><span>M'amago en un racó del pessebre, porto barretina i… millor que no miris què faig!</span></div><div><span class="n">c)</span><span>Brillo dalt de tot de l'arbre i, al cel, vaig guiar els Reis.</span></div></div>`,p:'a) Està fet de neu. b) És una figura molt catalana. c) És al cel de nit.',a:'a) Ninot de neu · b) Caganer · c) Estel',m:6},
+ {t:'8. Memòria de patge',s:'Mireu el sac de regals 20 segons. Després l\'amagarem i us farem dues preguntes!',h:()=>`<div class="q" id="sac"><div style="flex-basis:100%"><div class="eg" style="grid-template-columns:repeat(4,1fr);font-size:clamp(44px,6vw,84px)">${SAC.map(x=>`<span>${x}</span>`).join('')}</div><button class="big" data-act="amaga" style="margin-top:12px">Amaga el sac</button></div></div><div class="q" id="sacq" hidden><div><span class="n">a) Quina d'aquestes coses NO era al sac?</span><span class="e" style="font-size:clamp(36px,4vw,56px)">⚽ 🚲 🚂 🧩</span></div><div><span class="n">b) Quantes coses hi havia dins el sac?</span></div></div>`,p:'Hi havia una pilota, un tren i un trencaclosques…',a:'a) La bicicleta 🚲 · b) 8 coses',m:5},
+ {t:'9. Busca les diferències',s:'En Dàtil ha tocat el quadre de la dreta i ha canviat tres dibuixos. Quins?',h:()=>`<div class="q"><div>${grid4(GA)}</div><div>${grid4(GB)}</div></div>`,p:'Mireu fila per fila: n\'hi ha un a la primera fila, un a la segona i un a l\'última.',a:'Campana → estel · Mandarina → raïm · Bufanda → guants',m:6},
+ {t:'10. El camí d\'en Dàtil',s:'En Dàtil surt de casa del patge (amb la vora verda) i camina seguint les fletxes. On arriba?',h:()=>`<div class="q"><div style="flex:2 1 420px"><div class="mapa">${MAP.map((x,i)=>`<span class="${i?'':'st'}">${x[0]}<small>${x[1]}</small></span>`).join('')}</div></div><div><span class="n">a) Surt de casa del patge:</span><span class="arrows">${[...'➡➡⬇⬇➡➡⬇⬇⬅'].map(x=>`<span>${x}️</span>`).join('')}</span><span class="n" style="margin-top:12px">b) Des d'allà, continua:</span><span class="arrows">${[...'⬆⬆⬆⬅'].map(x=>`<span>${x}️</span>`).join('')}</span></div></div>`,p:'Poseu el dit a la casa del patge i moveu-lo una casella per cada fletxa.',a:'a) A la font ⛲ · b) A la plaça 🌳',m:7},
+ {t:'On s\'amaga en Dàtil?',fin:true}
+];
+let mi=0,got=new Set(),mtid=null;
+try{const s=JSON.parse(localStorage.getItem('jocs-nadal-missio'));if(s){mi=s.i|0;got=new Set(s.g||[])}}catch(e){}
+const msave=()=>{try{localStorage.setItem('jocs-nadal-missio',JSON.stringify({i:mi,g:[...got]}))}catch(e){}};
+function tray(){$('tray').innerHTML=ORDER.map(k=>`<span class="${got.has(k)?'got':''}">${got.has(k)?WORD[k]:'?'}</span>`).join('')}
+function mstop(){clearInterval(mtid);mtid=null;$('mtimer').textContent='';$('mtimer').classList.remove('end')}
+function mrender(){
+  mstop();const e=M[mi],P=$('panel');
+  $('mlbl').textContent=e.intro?'Missió de Nadal':e.fin?'Repte final':`Enigma ${mi} de 10`;
+  $('mprev').disabled=mi===0;$('mnext').textContent=e.intro?'Comencem! →':e.fin?'Torna a començar':'Endavant →';
+  $('mhint').hidden=$('mtime').hidden=!!(e.intro||e.fin);$('msol').hidden=!!e.intro;
+  if(e.intro){P.innerHTML=`<h2>On és en Dàtil?</h2><p class="story">Falten pocs dies per als Reis i… en Dàtil, el camell més petit, ha desaparegut! Ningú no se l'ha endut: s'ha amagat perquè està cansat de tant viatjar. El patge Fumet ens ha deixat 10 enigmes. Cada enigma resolt ens dona una lletra. Amb les 10 lletres descobrirem on s'amaga.</p><ol class="rules"><li>Cada equip té un full de respostes i un secretari que hi escriu.</li><li>Parlem xiuxiuejant: si un equip crida, en Dàtil s'espanta i l'equip perd un punt.</li><li>Quan l'equip té la resposta, el secretari aixeca el full en silenci.</li><li>Cada resposta encertada val un punt al marcador.</li></ol>`}
+  else if(e.fin){const all=got.size===10;P.innerHTML=`<h2>On s'amaga en Dàtil?</h2><p class="story">${all?'Ja teniu les 10 lletres! Ordeneu-les al full: són dues paraules. On s\'ha amagat en Dàtil?':'Encara falten lletres: torneu enrere i resoleu els enigmes que queden.'}</p><div class="final" id="fin">${ORDER.map(k=>`<span>${got.has(k)?WORD[k]:'?'}</span>`).join('')}</div><div id="fsol"></div>`}
+  else{P.innerHTML=`<h2>${e.t}</h2><p class="story">${e.s}</p>${e.h()}<div id="ph"></div><div id="ps"></div>`;$('mtime').textContent=`Temps: ${e.m} min`;if(got.has(mi-1))showSol(false)}
+  tray();msave();
+}
+function showSol(snd=true){
+  const e=M[mi];
+  if(e.fin){$('fin').innerHTML='AL PESSEBRE'.split('').map(c=>c===' '?'<span class="gap"></span>':`<span>${c}</span>`).join('');$('fsol').innerHTML='<div class="sol">En Dàtil s\'havia amagat al pessebre, entre les figures dels pastors. Missió complerta!</div>';if(snd)fanfare();return}
+  const k=mi-1;got.add(k);$('ps').innerHTML=`<div class="sol">${e.a}<span class="let" title="Lletra trobada">${WORD[k]}</span></div>`;tray();msave();if(snd){mstop();fanfare();$('ps').scrollIntoView({block:'end'})}
+}
+$('msol').addEventListener('click',()=>showSol());
+$('mhint').addEventListener('click',()=>{const e=M[mi];if(e.p){$('ph').innerHTML=`<div class="pista">Pista: ${e.p}</div>`;$('ph').scrollIntoView({block:'nearest'})}});
+$('mprev').addEventListener('click',()=>{if(mi>0){mi--;mrender()}});
+$('mnext').addEventListener('click',()=>{if(M[mi].fin){mi=0;got=new Set()}else mi++;mrender()});
+$('mtime').addEventListener('click',()=>{
+  mstop();let s=M[mi].m*60;const f=()=>{$('mtimer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};f();beep(880,.12);
+  mtid=setInterval(()=>{s--;f();if(s<=5&&s>0)beep(700,.08);if(s<=0){clearInterval(mtid);mtid=null;$('mtimer').textContent='Temps!';$('mtimer').classList.add('end');[392,330,262].forEach((x,i)=>beep(x,.35,i*.25))}},1000);
+});
+$('panel').addEventListener('click',ev=>{if(ev.target.closest('[data-act=amaga]')){$('sac').hidden=true;$('sacq').hidden=false}});
+mrender();
+
+/* ---------- marcador ---------- */
+const TEAMS=['Tions','Camells','Estels','Ninots de neu','Patges','Campanes'];
+let pts=[0,0,0,0,0,0],NT=4;
+try{const s=JSON.parse(localStorage.getItem('jocs-nadal-punts2'));if(s&&Array.isArray(s.p)&&s.p.length===6){pts=s.p;NT=s.n||4}}catch(e){}
+const save=()=>{try{localStorage.setItem('jocs-nadal-punts2',JSON.stringify({p:pts,n:NT}))}catch(e){}};
+function score(){$('score').innerHTML=TEAMS.slice(0,NT).map((t,i)=>`<div class="team"><span class="nm">${t}</span><button class="minus" data-i="${i}" data-d="-1" aria-label="Treu un punt a ${t}">−</button><span class="pt">${pts[i]}</span><button class="plus" data-i="${i}" data-d="1" aria-label="Suma un punt a ${t}">+</button></div>`).join('')+`<div class="cfg"><button id="nt" aria-label="Canvia el nombre d'equips">${NT} equips</button><button id="reset">Posa a zero</button></div>`}
+$('score').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='reset'){pts=[0,0,0,0,0,0]}else if(b.id==='nt'){NT=NT>=6?3:NT+1}else{const i=+b.dataset.i,d=+b.dataset.d;pts[i]=Math.max(0,pts[i]+d);if(d>0)beep(880,.12)}
+  save();score()});
+score();
+}
+</script>
+</body>
+</html>
